@@ -379,17 +379,24 @@ def create_parameter_help_panel(
         # E.g., both "userName" and "user_name" transform to "user-name"
         # This prevents duplicate help entries while keeping all name variants
         # in field_info.names for CLI/JSON/env var matching.
+        # Only apply name_transform to auto-generated names (when 'name' was not explicitly provided).
+        names_were_explicit = "name" in argument.parameter._provided_args
         seen_transformed = set()
         unique_options = []
         for option in options:
-            transformed = argument.parameter.name_transform(option)
+            # Only transform if name was not explicitly provided
+            if names_were_explicit:
+                transformed = option
+            else:
+                transformed = argument.parameter.name_transform(option)
             if transformed not in seen_transformed:
                 seen_transformed.add(transformed)
                 unique_options.append(option)
         options = unique_options
 
         # Add an all-uppercase name if it's an argument
-        if argument.index is not None:
+        # But don't add it if all options are explicitly formatted as flags (starting with -)
+        if argument.index is not None and options and not all(o.startswith("-") for o in options):
             arg_name = options[0].lstrip("-").upper()
             if arg_name != options[0]:
                 options = [arg_name, *options]
